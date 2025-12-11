@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频处理服务</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎬 视频处理服务</h1>
+            <p class="subtitle">视频抽帧、缩放、AI处理</p>
+        </header>
+
+        <main>
+            <!-- Upload Section -->
+            <section class="card upload-section">
+                <h2>📤 上传视频</h2>
+                <div class="upload-area" id="uploadArea">
+                    <input type="file" id="videoFile" accept="video/*" hidden>
+                    <div class="upload-content">
+                        <span class="upload-icon">📁</span>
+                        <p>点击或拖拽视频文件到此处</p>
+                        <p class="upload-hint">支持 MP4, AVI, MKV, MOV, WebM 格式</p>
+                    </div>
+                </div>
+                <div id="uploadProgress" class="progress-container hidden">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="uploadProgressFill"></div>
+                    </div>
+                    <span class="progress-text" id="uploadProgressText">0%</span>
+                </div>
+                <div id="uploadResult" class="result-info hidden"></div>
+            </section>
+
+            <!-- Processing Config Section -->
+            <section class="card config-section hidden" id="configSection">
+                <h2>⚙️ 处理配置</h2>
+                
+                <div class="config-group">
+                    <label>抽帧方式</label>
+                    <div class="radio-group">
+                        <label class="radio-label">
+                            <input type="radio" name="extractionMode" value="fps" checked>
+                            <span>按 FPS 抽帧</span>
+                        </label>
+                        <label class="radio-label">
+                            <input type="radio" name="extractionMode" value="interval">
+                            <span>按帧间隔抽帧</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="config-row">
+                    <div class="config-group" id="fpsGroup">
+                        <label for="fps">帧率 (FPS)</label>
+                        <input type="number" id="fps" value="1" min="0.1" max="60" step="0.1">
+                        <span class="hint">每秒提取的帧数</span>
+                    </div>
+                    
+                    <div class="config-group hidden" id="intervalGroup">
+                        <label for="frameInterval">帧间隔</label>
+                        <input type="number" id="frameInterval" value="30" min="1" max="1000">
+                        <span class="hint">每 N 帧提取一帧</span>
+                    </div>
+                </div>
+
+                <div class="config-row">
+                    <div class="config-group">
+                        <label for="maxEdge">最长边尺寸 (可选)</label>
+                        <input type="number" id="maxEdge" placeholder="保持原始尺寸" min="100" max="4096">
+                        <span class="hint">按最长边等比例缩放</span>
+                    </div>
+                    
+                    <div class="config-group">
+                        <label for="outputFormat">输出格式</label>
+                        <select id="outputFormat">
+                            <option value="jpg" selected>JPEG</option>
+                            <option value="png">PNG</option>
+                            <option value="webp">WebP</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="config-row">
+                    <div class="config-group">
+                        <label for="quality">图片质量</label>
+                        <input type="range" id="quality" min="1" max="100" value="95">
+                        <span class="quality-value" id="qualityValue">95</span>
+                    </div>
+                    
+                    <div class="config-group">
+                        <label>
+                            <input type="checkbox" id="hwAccel" checked>
+                            启用硬件加速
+                        </label>
+                    </div>
+                </div>
+
+                <div class="config-group">
+                    <label>
+                        <input type="checkbox" id="streamingMode" checked>
+                        实时预览模式 (推荐)
+                    </label>
+                    <span class="hint">开启后可以实时看到抽取的每一帧</span>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn btn-primary" id="startProcessBtn">🚀 开始处理</button>
+                    <button class="btn btn-secondary" id="resetBtn">🔄 重置</button>
+                </div>
+            </section>
+
+            <!-- Progress Section -->
+            <section class="card progress-section hidden" id="progressSection">
+                <h2>📊 处理进度</h2>
+                <div class="progress-info">
+                    <div class="progress-bar large">
+                        <div class="progress-fill" id="processProgressFill"></div>
+                    </div>
+                    <div class="progress-stats">
+                        <span id="progressText">0%</span>
+                        <span id="framesText">0 / 0 帧</span>
+                    </div>
+                </div>
+                <div class="status-text" id="statusText">准备中...</div>
+            </section>
+
+            <!-- Preview Section -->
+            <section class="card preview-section hidden" id="previewSection">
+                <h2>🖼️ 帧预览 <span class="frame-count" id="frameCount">(0 张)</span></h2>
+                <div class="preview-grid" id="previewGrid"></div>
+                <div class="preview-controls">
+                    <button class="btn btn-secondary" id="downloadAllBtn" disabled>
+                        📥 下载全部帧
+                    </button>
+                </div>
+            </section>
+
+            <!-- Video Info Section -->
+            <section class="card info-section hidden" id="infoSection">
+                <h2>📋 视频信息</h2>
+                <div class="info-grid" id="videoInfo"></div>
+            </section>
+        </main>
+
+        <footer>
+            <p>Video Processing Service | <a href="/docs" target="_blank">API 文档</a></p>
+        </footer>
+    </div>
+
+    <!-- Image Modal -->
+    <div class="modal hidden" id="imageModal">
+        <div class="modal-content">
+            <span class="modal-close" id="modalClose">&times;</span>
+            <img id="modalImage" src="" alt="Full size preview">
+            <div class="modal-info" id="modalInfo"></div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
