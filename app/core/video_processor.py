@@ -141,15 +141,26 @@ class VideoProcessor:
                 
         if not video_stream:
             raise ValueError("No video stream found")
+        
+        def parse_frame_rate(rate_str: str) -> float:
+            """Safely parse frame rate string like '30/1' or '29.97'"""
+            try:
+                if '/' in rate_str:
+                    num, denom = rate_str.split('/')
+                    return float(num) / float(denom)
+                return float(rate_str)
+            except (ValueError, ZeroDivisionError):
+                return 30.0  # Default fallback
+        
+        fps = parse_frame_rate(video_stream.get("r_frame_rate", "30/1"))
             
         return {
             "width": int(video_stream.get("width", 0)),
             "height": int(video_stream.get("height", 0)),
             "duration": float(info.get("format", {}).get("duration", 0)),
-            "fps": eval(video_stream.get("r_frame_rate", "30/1")),
+            "fps": fps,
             "total_frames": int(video_stream.get("nb_frames", 0)) or int(
-                float(info.get("format", {}).get("duration", 0)) * 
-                eval(video_stream.get("r_frame_rate", "30/1"))
+                float(info.get("format", {}).get("duration", 0)) * fps
             ),
             "codec": video_stream.get("codec_name", "unknown")
         }
